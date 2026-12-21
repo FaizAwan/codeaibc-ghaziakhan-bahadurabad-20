@@ -1,273 +1,318 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ur">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bahadurabad Food Street — Karachi Ka Mashhoor Zaiqa</title>
-<meta name="description" content="Bahadurabad Food Street Karachi — shops, menus, prices in PKR, deals, location guide and online ordering demo.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Bahadurabad Food Street Karachi — shops, menu, prices, deals aur online order (demo).">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="site-header" id="siteHeader">
+<header class="site-header">
   <div class="container header-inner">
-    <a href="#home" class="brand" aria-label="Bahadurabad Food Street home">
-      <span class="brand-mark" aria-hidden="true">B</span>
-      <span class="brand-text">Bahadurabad <em>Food Street</em></span>
+    <a class="brand" href="#home">
+      <svg class="brand-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 3h16l-2 9a4 4 0 0 1-3 3v6h3v2H6v-2h3v-6a4 4 0 0 1-3-3L4 3zm3 2 1 6h8l1-6H7z"/></svg>
+      <span>Bahadurabad Food Street</span>
     </a>
     <nav class="main-nav" id="mainNav" aria-label="Main navigation">
       <a href="#home">Home</a>
-      <a href="#about">Food Street Area</a>
+      <a href="#area">Food Street Area</a>
       <a href="#shops">Shops</a>
       <a href="#menu">Menu &amp; Prices</a>
       <a href="#deals">Deals</a>
       <a href="#gallery">Gallery</a>
       <a href="#location">Location</a>
-      <a href="#contact">Contact</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#" id="adminLink">Admin</a>
     </nav>
     <div class="header-actions">
-      <button class="icon-btn" id="cartBtn" aria-label="Open cart">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-        <span class="cart-count" id="cartCount" hidden>0</span>
+      <button class="btn btn-ghost" id="cartBtn" aria-label="Open cart">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 4h-2l-1 2h2l3.6 7.6-1.4 2.4A2 2 0 0 0 10 19h9v-2h-9l1.1-2h7.4l2.4-8H6.2L5.3 4H7zm3 16a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm8 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>
+        Order Now (<span id="cartCount">0</span>)
       </button>
-      <button class="btn btn-primary" id="orderNowBtn">Order Now</button>
-      <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
       </button>
     </div>
   </div>
 </header>
 
-<main id="main">
-  <!-- HERO -->
+<main>
   <section class="hero" id="home">
-    <div class="hero-bg" aria-hidden="true"></div>
     <div class="container hero-inner">
-      <p class="hero-kicker">Karachi · Open 12 PM – 3 AM</p>
-      <h1>Bahadurabad Food Street — <span class="accent">Karachi Ka Mashhoor Zaiqa</span></h1>
-      <p class="hero-sub">BBQ, biryani, haleem, burgers aur falooda — sab ek hi gali mein. Shop kholo, menu dekho, order karo.</p>
-      <form class="hero-search" id="heroSearch" role="search">
-        <label class="sr-only" for="heroSearchInput">Search shop or dish</label>
-        <input type="search" id="heroSearchInput" placeholder="Search shop or dish… e.g. biryani, BBQ, falooda">
-        <button class="btn btn-primary" type="submit">Search</button>
+      <p class="hero-kicker">Bahadurabad, Karachi &middot; Open 12 PM &ndash; 3 AM</p>
+      <h1>Bahadurabad Food Street<br>Karachi Ka Mashhoor Zaiqa</h1>
+      <p class="hero-sub">BBQ ki khushboo, garam biryani, crispy burgers aur thandi falooda &mdash; sab ek hi street par. Shop chunein, menu dekhein aur order karein.</p>
+      <form class="hero-search" id="heroSearchForm" role="search">
+        <label class="sr-only" for="heroSearch">Shop ya dish search karein</label>
+        <input type="search" id="heroSearch" placeholder="Shop ya dish search karein&hellip;" autocomplete="off">
+        <button type="submit" class="btn btn-primary">Search</button>
       </form>
       <dl class="hero-stats">
-        <div><dt>Shops</dt><dd id="statShops">12</dd></div>
-        <div><dt>Dishes</dt><dd id="statDishes">48</dd></div>
-        <div><dt>Avg rating</dt><dd id="statRating">4.6</dd></div>
+        <div><dt>Shops</dt><dd>12</dd></div>
+        <div><dt>Dishes</dt><dd>48+</dd></div>
+        <div><dt>Avg rating</dt><dd>4.5</dd></div>
         <div><dt>Open till</dt><dd>3 AM</dd></div>
       </dl>
+      <p class="demo-note">Demo website &mdash; sample shops, dishes &amp; prices.</p>
     </div>
   </section>
 
-  <!-- ABOUT -->
-  <section class="section" id="about">
+  <section class="section" id="area">
     <div class="container">
-      <h2>About the Area</h2>
-      <p class="section-sub">Bahadurabad, Karachi ke dil mein — Char Minar Chowrangi aur Bahadurabad Chowrangi ke beech, shaam ke baad jo gali zinda ho jati hai.</p>
-      <div class="about-grid">
-        <article class="card"><h3>Where</h3><p>Bahadurabad is in Gulshan-e-Iqbal Town, just off Tariq Road and minutes from PECHS and Shahrah-e-Faisal. The food strip runs around Bahadurabad Chowrangi (the famous Char Minar roundabout).</p></article>
-        <article class="card"><h3>Why people come</h3><p>Late-night desi food: BBQ smoke, fresh haleem, biryani degs and chai till 3 AM. Family seating, street-side tables and takeaway counters on both sides.</p></article>
-        <article class="card"><h3>Best hours</h3><p>Quietest 5–8 PM. Peak energy 9 PM–1 AM, especially Friday to Sunday. Most shops open 12 PM and close around 3 AM.</p></article>
-        <article class="card"><h3>Parking &amp; family seating</h3><p>Street parking near the chowrangi plus paid valet on weekends. Several shops have covered family halls and rooftop seating.</p></article>
+      <h2>Food Street Area</h2>
+      <p class="section-sub">Bahadurabad ki mashhoor khane wali gali &mdash; jaga, mahol aur maloomat.</p>
+      <div class="area-grid">
+        <article class="card">
+          <h3>Jaga / Location</h3>
+          <p>Bahadurabad Food Street, <strong>Char Minar Chowrangi</strong> aur <strong>Bahadurabad Chowrangi</strong> ke qareeb, Karachi. Ye area late-night food, family seating aur har qisam ke zaiqe ke liye mashhoor hai.</p>
+          <ul class="check-list">
+            <li>Best time: 7 PM &ndash; 2 AM (weekend par zyada rush)</li>
+            <li>Family seating aksar shops par available</li>
+            <li>Parking: street ke qareeb paid/open parking</li>
+            <li>Aksar shops raat 3 baje tak khuli</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Yahan kya milta hai?</h3>
+          <ul class="check-list">
+            <li>BBQ: Tikka, Malai Boti, Seekh Kebab, Chargha</li>
+            <li>Desi: Biryani, Haleem, Nihari, Karahi</li>
+            <li>Fast Food: Burger, Pizza, Shawarma, Fries</li>
+            <li>Chinese, Seafood, Falooda, Juice aur Chai</li>
+          </ul>
+          <p>Har budget ke liye khana &mdash; Rs. 100 ki chai se lekar family BBQ platter tak.</p>
+        </article>
       </div>
-      <p class="note">Sample information for this demo website — verify timings and details before visiting.</p>
     </div>
   </section>
 
-  <!-- SHOPS -->
   <section class="section" id="shops">
     <div class="container">
       <h2>Shops Directory</h2>
-      <p class="section-sub">12 sample shops — filter by category ya naam se search karo.</p>
+      <p class="section-sub">12 sample shops &mdash; category filter karein ya naam search karein.</p>
       <div class="filter-bar">
-        <label class="sr-only" for="shopSearch">Search shops</label>
-        <input type="search" id="shopSearch" placeholder="Search shop name…">
-        <div class="chip-row" id="shopFilters" role="group" aria-label="Filter shops by category"></div>
+        <label class="sr-only" for="shopSearch">Shop search</label>
+        <input type="search" id="shopSearch" placeholder="Shop ka naam&hellip;">
+        <div class="chip-row" id="shopCats" role="group" aria-label="Category filter"></div>
       </div>
-      <div class="grid shops-grid" id="shopsGrid"></div>
-      <p class="note">Demo data: shop names, ratings and prices are samples, not real businesses.</p>
+      <div class="card-grid" id="shopsGrid"></div>
     </div>
   </section>
 
-  <!-- MENU -->
   <section class="section" id="menu">
     <div class="container">
       <h2>Menu &amp; Food Prices</h2>
-      <p class="section-sub">Har shop ka menu, PKR prices ke saath. Add to cart dabao aur order banao.</p>
+      <p class="section-sub">Saari shops ke dishes, PKR prices ke saath. Cart mein add karke order karein.</p>
       <div class="filter-bar">
-        <label class="sr-only" for="menuSearch">Search dishes</label>
-        <input type="search" id="menuSearch" placeholder="Search dish…">
-        <select id="priceFilter" aria-label="Price filter">
-          <option value="all">All prices</option>
+        <label class="sr-only" for="menuSearch">Dish search</label>
+        <input type="search" id="menuSearch" placeholder="Dish ka naam&hellip;">
+        <label class="sr-only" for="priceFilter">Price filter</label>
+        <select id="priceFilter">
+          <option value="all">All Prices</option>
           <option value="u300">Under Rs. 300</option>
-          <option value="300-600">Rs. 300–600</option>
+          <option value="300-600">Rs. 300&ndash;600</option>
           <option value="600p">Rs. 600+</option>
         </select>
-        <select id="vegFilter" aria-label="Veg filter">
-          <option value="all">Veg &amp; non-veg</option>
-          <option value="veg">Veg only</option>
-          <option value="nonveg">Non-veg only</option>
-        </select>
-        <select id="sortPrice" aria-label="Sort by price">
-          <option value="default">Sort: default</option>
-          <option value="low">Price: low to high</option>
-          <option value="high">Price: high to low</option>
+        <label class="chk"><input type="checkbox" id="vegOnly"> Veg only</label>
+        <label class="sr-only" for="sortSelect">Sort</label>
+        <select id="sortSelect">
+          <option value="pop">Sort: Popular</option>
+          <option value="lohi">Price: Low &rarr; High</option>
+          <option value="hilo">Price: High &rarr; Low</option>
         </select>
       </div>
-      <div class="grid menu-grid" id="menuGrid"></div>
+      <div class="menu-list" id="menuList"></div>
     </div>
   </section>
 
-  <!-- DEALS -->
   <section class="section" id="deals">
     <div class="container">
       <h2>Deals &amp; Offers</h2>
-      <p class="section-sub">Promo code cart mein daalo — discount foran lag jayega.</p>
-      <div class="grid deals-grid" id="dealsGrid"></div>
+      <p class="section-sub">Promo code cart mein lagayein, discount foran milega.</p>
+      <div class="card-grid" id="dealsGrid"></div>
     </div>
   </section>
 
-  <!-- GALLERY -->
   <section class="section" id="gallery">
     <div class="container">
       <h2>Gallery</h2>
-      <p class="section-sub">Food street ki jhalak — sample art placeholders (apni photos yahan lagao).</p>
-      <div class="grid gallery-grid" id="galleryGrid"></div>
+      <p class="section-sub">Food street ke rang &mdash; photo par click karein bara dekhne ke liye.</p>
+      <div class="gallery-grid" id="galleryGrid"></div>
     </div>
   </section>
 
-  <!-- LOCATION -->
   <section class="section" id="location">
     <div class="container">
       <h2>Location &amp; Area Guide</h2>
-      <div class="about-grid">
-        <article class="card map-card">
-          <div class="map-placeholder" role="img" aria-label="Map placeholder showing Bahadurabad Chowrangi, Karachi">
-            <span>Map placeholder — Bahadurabad Chowrangi, Karachi</span>
-          </div>
+      <p class="section-sub">Kaise pohchein, parking aur qareebi areas.</p>
+      <div class="area-grid">
+        <article class="card">
+          <h3>Address</h3>
+          <p>Bahadurabad Food Street, Char Minar Chowrangi ke qareeb,<br>Bahadurabad, Karachi, Pakistan</p>
+          <p>Timings: Rozana 12:00 PM &ndash; 3:00 AM</p>
+          <p>Parking: Chowrangi ke aas paas open/paid parking; weekend raat ko jaldi aayein.</p>
+          <a class="btn btn-outline" href="https://www.google.com/maps/search/?api=1&amp;query=Bahadurabad+Chowrangi+Karachi" target="_blank" rel="noopener">Map Par Dekhein</a>
         </article>
-        <article class="card"><h3>Address</h3><p>Bahadurabad Food Street, Bahadurabad Chowrangi (Char Minar), Block 5, Gulshan-e-Iqbal, Karachi.</p><h3>Directions</h3><p>From Tariq Road head east to the chowrangi; from Shahrah-e-Faisal take the Bahadurabad turn near PECHS Block 6.</p></article>
-        <article class="card"><h3>Nearby areas</h3><p>PECHS, Tariq Road, Shahrah-e-Faisal, Gulshan-e-Iqbal Blocks 4–6, Sharfabad.</p><h3>Transport</h3><p>Rickshaws and Careem/Bykea drop at the chowrangi; mini-buses stop on Alamgir Road.</p></article>
-        <article class="card"><h3>Best time to visit</h3><p>9 PM to midnight for full street energy. Weekend evenings are busiest — come early for parking.</p></article>
+        <article class="card">
+          <h3>Qareebi Areas &amp; Transport</h3>
+          <ul class="check-list">
+            <li>PECHS &mdash; 5 minute drive</li>
+            <li>Tariq Road &mdash; 7 minute drive</li>
+            <li>Shahrah-e-Faisal &mdash; 8 minute drive</li>
+            <li>Bus/rickshaw: Bahadurabad Chowrangi stop</li>
+            <li>Best visit: Maghrib ke baad, family ke saath</li>
+          </ul>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- REVIEWS -->
   <section class="section" id="reviews">
     <div class="container">
-      <h2>Reviews</h2>
-      <div class="reviews-wrap">
+      <h2>Customer Reviews</h2>
+      <p class="section-sub">Logon ki raaye &mdash; apna review bhi add karein.</p>
+      <div class="reviews-grid">
         <div class="reviews-list" id="reviewsList"></div>
         <form class="card review-form" id="reviewForm" novalidate>
-          <h3>Add your review</h3>
-          <div class="field"><label for="revName">Name</label><input id="revName" type="text" required><span class="err" id="revNameErr"></span></div>
-          <div class="field"><label for="revStars">Rating</label>
-            <select id="revStars"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
-          </div>
-          <div class="field"><label for="revText">Review</label><textarea id="revText" rows="3" required></textarea><span class="err" id="revTextErr"></span></div>
-          <button class="btn btn-primary" type="submit">Submit review</button>
+          <h3>Review Likhein</h3>
+          <label for="revName">Aap ka naam</label>
+          <input type="text" id="revName" required maxlength="40">
+          <label for="revRating">Rating</label>
+          <select id="revRating">
+            <option value="5">5 &mdash; Behtareen</option>
+            <option value="4">4 &mdash; Acha</option>
+            <option value="3">3 &mdash; Theek</option>
+            <option value="2">2 &mdash; Kharab</option>
+            <option value="1">1 &mdash; Bohat kharab</option>
+          </select>
+          <label for="revText">Review</label>
+          <textarea id="revText" rows="4" required maxlength="300"></textarea>
+          <p class="form-error" id="revError" role="alert"></p>
+          <button type="submit" class="btn btn-primary">Review Submit</button>
         </form>
       </div>
     </div>
   </section>
-
-  <!-- CONTACT / FOOTER -->
-  <footer class="site-footer" id="contact">
-    <div class="container footer-grid">
-      <div><h3>Bahadurabad Food Street</h3><p>Karachi ka mashhoor zaiqa — 12 PM se 3 AM tak.</p></div>
-      <div><h3>Contact</h3><p>Info desk (demo): 0300-0000000<br>info@bahadurabadfoodstreet.demo</p></div>
-      <div><h3>Timings</h3><p>Daily: 12 PM – 3 AM<br>Peak hours: 9 PM – 1 AM</p></div>
-      <div><h3>Follow</h3><p><a href="#home">Facebook</a> · <a href="#home">Instagram</a> · <a href="#home">YouTube</a></p></div>
-    </div>
-    <div class="container footer-note">
-      <p>Demo website — sample shops, dishes and prices. Real online ordering and shared data saving needs a backend/database (dynamic version). No real payment is collected.</p>
-      <button class="btn btn-ghost" id="adminLink">Admin</button>
-    </div>
-  </footer>
 </main>
 
-<!-- CART DRAWER -->
-<aside class="drawer" id="cartDrawer" aria-label="Shopping cart" aria-hidden="true">
-  <div class="drawer-head"><h2>Your Order</h2><button class="icon-btn" id="cartClose" aria-label="Close cart">✕</button></div>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <h3>Bahadurabad Food Street</h3>
+      <p>Char Minar Chowrangi, Bahadurabad, Karachi</p>
+      <p>12:00 PM &ndash; 3:00 AM (Rozana)</p>
+      <p>0300-1234567 (sample)</p>
+    </div>
+    <div>
+      <h3>Links</h3>
+      <a href="#shops">Shops</a>
+      <a href="#menu">Menu</a>
+      <a href="#deals">Deals</a>
+      <a href="#location">Location</a>
+    </div>
+    <div>
+      <h3>Note</h3>
+      <p>Demo website &mdash; sample shops, dishes and prices. Real online ordering aur sab users ke liye data saving ke liye backend/database (dynamic version) chahiye hoga.</p>
+    </div>
+  </div>
+  <p class="footer-base">&copy; 2026 Bahadurabad Food Street (demo project)</p>
+</footer>
+
+<!-- Cart drawer -->
+<aside class="drawer" id="cartDrawer" aria-hidden="true" aria-label="Aap ka order">
+  <div class="drawer-head">
+    <h2>Aap Ka Order</h2>
+    <button class="icon-btn" id="cartClose" aria-label="Band karein">&times;</button>
+  </div>
   <div class="drawer-body" id="cartItems"></div>
   <div class="drawer-foot">
     <form class="promo-row" id="promoForm">
       <label class="sr-only" for="promoInput">Promo code</label>
-      <input id="promoInput" type="text" placeholder="Promo code e.g. FOODSTREET10">
-      <button class="btn btn-ghost" type="submit">Apply</button>
+      <input type="text" id="promoInput" placeholder="Promo code">
+      <button type="submit" class="btn btn-outline">Apply</button>
     </form>
-    <p class="err" id="promoErr"></p>
-    <div class="total-row"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div>
-    <div class="total-row"><span>Discount</span><span id="cartDiscount">Rs. 0</span></div>
-    <div class="total-row grand"><span>Total</span><span id="cartTotal">Rs. 0</span></div>
+    <p class="form-error" id="promoError" role="alert"></p>
+    <div class="totals" id="cartTotals"></div>
+    <div class="mode-row" role="radiogroup" aria-label="Order mode">
+      <label class="chk"><input type="radio" name="orderMode" value="delivery" checked> Delivery</label>
+      <label class="chk"><input type="radio" name="orderMode" value="pickup"> Pickup (khud lein ge)</label>
+    </div>
     <button class="btn btn-primary btn-block" id="checkoutBtn">Checkout</button>
   </div>
 </aside>
 
-<!-- CHECKOUT MODAL -->
-<div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" hidden>
-  <div class="modal-card">
-    <button class="icon-btn modal-close" id="checkoutClose" aria-label="Close checkout">✕</button>
-    <h2 id="checkoutTitle">Checkout</h2>
+<!-- Checkout modal -->
+<div class="modal-backdrop" id="checkoutModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ckTitle">
+    <div class="drawer-head">
+      <h2 id="ckTitle">Checkout</h2>
+      <button class="icon-btn" id="checkoutClose" aria-label="Band karein">&times;</button>
+    </div>
     <form id="checkoutForm" novalidate>
-      <div class="field"><label for="ckName">Full name</label><input id="ckName" type="text" required><span class="err" id="ckNameErr"></span></div>
-      <div class="field"><label for="ckPhone">Phone (03xx-xxxxxxx)</label><input id="ckPhone" type="tel" required><span class="err" id="ckPhoneErr"></span></div>
-      <div class="field"><label for="ckType">Order type</label>
-        <select id="ckType"><option value="delivery">Delivery</option><option value="pickup">Pickup</option></select>
-      </div>
-      <div class="field" id="addrField"><label for="ckAddr">Delivery address</label><input id="ckAddr" type="text"><span class="err" id="ckAddrErr"></span></div>
-      <div class="field"><label for="ckPay">Payment</label><input id="ckPay" type="text" value="Cash on Delivery" readonly></div>
-      <div class="total-row grand"><span>Total</span><span id="ckTotal">Rs. 0</span></div>
-      <button class="btn btn-primary btn-block" type="submit">Place order (COD)</button>
+      <label for="ckName">Naam</label>
+      <input type="text" id="ckName" required maxlength="50">
+      <label for="ckPhone">Phone (03xx-xxxxxxx)</label>
+      <input type="tel" id="ckPhone" required placeholder="0300-1234567">
+      <label for="ckAddress">Address (delivery ke liye)</label>
+      <textarea id="ckAddress" rows="2" maxlength="200"></textarea>
+      <p class="mode-note" id="modeNote">Payment: Cash on Delivery</p>
+      <p class="form-error" id="ckError" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block">Order Place Karein</button>
     </form>
   </div>
 </div>
 
-<!-- ORDER CONFIRMATION -->
-<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
-  <div class="modal-card">
-    <h2 id="confirmTitle">Order Confirmed</h2>
-    <p id="confirmText"></p>
-    <div class="track" id="trackSteps"></div>
-    <button class="btn btn-primary btn-block" id="confirmClose">Done</button>
+<!-- Order confirmation modal -->
+<div class="modal-backdrop" id="orderModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ordTitle">
+    <div class="drawer-head">
+      <h2 id="ordTitle">Order Confirm!</h2>
+      <button class="icon-btn" id="orderClose" aria-label="Band karein">&times;</button>
+    </div>
+    <div id="orderDetails"></div>
+    <button class="btn btn-primary btn-block" id="orderOk">Theek Hai</button>
   </div>
 </div>
 
-<!-- LIGHTBOX -->
-<div class="lightbox" id="lightbox" hidden><button class="icon-btn lb-close" id="lbClose" aria-label="Close">✕</button><div id="lbContent"></div></div>
-
-<!-- ADMIN -->
-<div class="modal admin-modal" id="adminModal" role="dialog" aria-modal="true" hidden>
-  <div class="modal-card admin-card">
-    <button class="icon-btn modal-close" id="adminClose" aria-label="Close admin">✕</button>
-    <div id="adminLogin">
-      <h2>Admin Login</h2>
+<!-- Admin modal -->
+<div class="modal-backdrop" id="adminModal" aria-hidden="true">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="admTitle">
+    <div id="adminLoginView">
+      <div class="drawer-head">
+        <h2 id="admTitle">Admin Dashboard</h2>
+        <button class="icon-btn" id="adminClose" aria-label="Band karein">&times;</button>
+      </div>
       <form id="adminLoginForm" novalidate>
-        <div class="field"><label for="adUser">Username</label><input id="adUser" type="text" autocomplete="username"><span class="err" id="adUserErr"></span></div>
-        <div class="field"><label for="adPass">Password</label><input id="adPass" type="password" autocomplete="current-password"><span class="err" id="adPassErr"></span></div>
-        <button class="btn btn-primary btn-block" type="submit">Login</button>
-        <p class="note">Demo credentials: admin / admin123</p>
+        <label for="admUser">Username</label>
+        <input type="text" id="admUser" autocomplete="username">
+        <label for="admPass">Password</label>
+        <input type="password" id="admPass" autocomplete="current-password">
+        <p class="form-error" id="admError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block">Login</button>
+        <p class="hint">Demo login: admin / admin123</p>
       </form>
     </div>
-    <div id="adminPanel" hidden>
-      <h2>Admin Dashboard</h2>
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="stats">Stats</button>
-        <button class="tab" data-tab="orders">Orders</button>
-        <button class="tab" data-tab="shops">Shops</button>
-        <button class="tab" data-tab="dishes">Menu Items</button>
+    <div id="adminPanelView" hidden>
+      <div class="drawer-head">
+        <h2>Admin Panel</h2>
+        <button class="icon-btn" id="adminLogout" aria-label="Logout">Logout</button>
       </div>
-      <div id="tab-stats"></div>
-      <div id="tab-orders" hidden></div>
-      <div id="tab-shops" hidden></div>
-      <div id="tab-dishes" hidden></div>
+      <div class="admin-tabs" role="tablist">
+        <button class="tab active" data-tab="orders" role="tab">Orders</button>
+        <button class="tab" data-tab="shops" role="tab">Shops</button>
+        <button class="tab" data-tab="menuadm" role="tab">Menu</button>
+        <button class="tab" data-tab="stats" role="tab">Stats</button>
+      </div>
+      <div id="adminBody"></div>
     </div>
   </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <button class="icon-btn lightbox-close" id="lightboxClose" aria-label="Band karein">&times;</button>
+  <figure><div id="lightboxTile"></div><figcaption id="lightboxCaption"></figcaption></figure>
 </div>
 
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>

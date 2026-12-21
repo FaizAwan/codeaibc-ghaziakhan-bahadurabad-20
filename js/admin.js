@@ -1,141 +1,241 @@
-// Admin dashboard: login (demo admin/admin123), shops, menu, orders, stats.
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const rs = n => "Rs. " + n.toLocaleString("en-PK");
+/* Bahadurabad Food Street — admin dashboard (demo login: admin / admin123). */
+"use strict";
 
-$("adminLink").addEventListener("click", () => {
-  $("adminModal").hidden = false;
-  const logged = sessionStorage.getItem("bfs_admin") === "1";
-  $("adminLogin").hidden = logged; $("adminPanel").hidden = !logged;
-  if (logged) renderAdmin();
-});
-$("adminClose").addEventListener("click", () => { $("adminModal").hidden = true; });
-$("adminLoginForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const u = $("adUser").value.trim(), p = $("adPass").value;
-  if (u === "admin" && p === "admin123"){
-    sessionStorage.setItem("bfs_admin", "1");
-    $("adminLogin").hidden = true; $("adminPanel").hidden = false;
-    renderAdmin(); toast("Welcome, admin");
-  } else {
-    $("adPassErr").textContent = "Wrong username or password.";
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const money = (n) => "Rs. " + n.toLocaleString("en-PK");
+  const ADMIN_USER = "admin", ADMIN_PASS = "admin123"; // demo only — real app needs a backend
+
+  const adminModal = $("#adminModal");
+  let logged = false, activeTab = "orders";
+
+  $("#adminLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    adminModal.classList.add("open");
+    adminModal.setAttribute("aria-hidden", "false");
+    if (logged) showPanel(); else showLogin();
+  });
+  $("#adminClose").addEventListener("click", () => {
+    adminModal.classList.remove("open");
+    adminModal.setAttribute("aria-hidden", "true");
+  });
+  $("#adminLogout").addEventListener("click", () => { logged = false; showLogin(); });
+
+  function showLogin() {
+    $("#adminLoginView").hidden = false;
+    $("#adminPanelView").hidden = true;
   }
-});
-document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-  t.classList.add("active");
-  ["stats","orders","shops","dishes"].forEach(k => $("tab-" + k).hidden = k !== t.dataset.tab);
-}));
+  function showPanel() {
+    $("#adminLoginView").hidden = true;
+    $("#adminPanelView").hidden = false;
+    renderTab();
+  }
 
-function renderAdmin(){ renderStats(); renderOrders(); renderAdminShops(); renderAdminDishes(); }
-
-function renderStats(){
-  const totalSales = orders.reduce((s,o) => s + o.total, 0);
-  const dishCount = {};
-  orders.forEach(o => o.items.forEach(i => { dishCount[i.name] = (dishCount[i.name] || 0) + i.qty; }));
-  const top = Object.entries(dishCount).sort((a,b) => b[1] - a[1]).slice(0, 5);
-  const max = top.length ? top[0][1] : 1;
-  $("tab-stats").innerHTML =
-    '<div class="stat-cards">' +
-    '<div class="card"><p class="num">' + orders.length + '</p><p class="meta">Total orders</p></div>' +
-    '<div class="card"><p class="num">' + rs(totalSales) + '</p><p class="meta">Total sales</p></div>' +
-    '<div class="card"><p class="num">' + shops.length + '</p><p class="meta">Shops</p></div>' +
-    '<div class="card"><p class="num">' + menu.length + '</p><p class="meta">Menu items</p></div></div>' +
-    '<h3>Best-selling dishes (demo)</h3>' +
-    (top.length ? top.map(([n,q]) =>
-      '<div class="bar-row"><span>' + esc(n) + '</span><span>' + q + '</span>' +
-      '<div class="bar-track"><div class="bar-fill" style="width:' + Math.round(q / max * 100) + '%"></div></div></div>').join("")
-      : '<p class="empty">No orders yet.</p>');
-}
-
-function renderOrders(){
-  if (!orders.length){ $("tab-orders").innerHTML = '<p class="empty">No orders yet.</p>'; return; }
-  const steps = ["Received","Preparing","On the Way","Delivered"];
-  $("tab-orders").innerHTML = '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>' +
-    orders.slice().reverse().map((o) => {
-      const i = orders.indexOf(o);
-      return '<tr><td>' + esc(o.id) + '<br><span class="meta">' + esc(o.time) + '</span></td>' +
-        '<td>' + esc(o.name) + '<br><span class="meta">' + esc(o.phone) + ' · ' + esc(o.type) + '</span></td>' +
-        '<td>' + rs(o.total) + '</td><td>' + esc(o.status) + '</td>' +
-        '<td><div class="admin-row">' + steps.map(s =>
-          '<button class="btn btn-ghost" data-st="' + i + '" data-s="' + s + '"' + (s === o.status ? " disabled" : "") + '>' + s + '</button>').join("") +
-        '</div></td></tr>';
-    }).join("") + '</tbody></table></div>';
-  $("tab-orders").querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => {
-    orders[+b.dataset.st].status = b.dataset.s;
-    LS.set("bfs_orders", orders); renderAdmin(); toast("Order marked " + b.dataset.s);
-  }));
-}
-
-function renderAdminShops(){
-  $("tab-shops").innerHTML =
-    '<form id="shopAdd" class="admin-row" style="margin-bottom:1rem">' +
-    '<input id="nsName" placeholder="Shop name" style="flex:2;min-width:150px" required>' +
-    '<select id="nsCat" style="width:auto">' + CATEGORIES.slice(1).map(c => '<option>' + c + '</option>').join("") + '</select>' +
-    '<button class="btn btn-primary">Add shop</button></form>' +
-    '<div class="table-wrap"><table><thead><tr><th>Shop</th><th>Category</th><th>Actions</th></tr></thead><tbody>' +
-    shops.map(s => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.cat) + '</td>' +
-      '<td><div class="admin-row"><button class="btn btn-ghost" data-ren="' + s.id + '">Rename</button>' +
-      '<button class="btn btn-ghost" data-del="' + s.id + '">Delete</button></div></td></tr>').join("") +
-    '</tbody></table></div>';
-  $("shopAdd").addEventListener("submit", e => {
+  $("#adminLoginForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    const name = $("nsName").value.trim();
-    if (name.length < 2) return;
-    const id = Math.max(0, ...shops.map(s => s.id)) + 1;
-    shops.push({id, name, cat:$("nsCat").value, rating:4.0, timing:"12 PM – 3 AM", price:"Rs. 200–800", loc:"New shop"});
-    LS.set("bfs_shops", shops); renderAdmin(); renderShopsPublic(); toast("Shop added");
+    const u = $("#admUser").value.trim(), p = $("#admPass").value;
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      logged = true; $("#admError").textContent = ""; showPanel();
+      toast("Admin login ho gaya");
+    } else {
+      $("#admError").textContent = "Ghalat username ya password.";
+    }
   });
-  $("tab-shops").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
-    const s = shops.find(x => x.id === +b.dataset.del);
-    if (!confirm("Delete shop '" + s.name + "'?")) return;
-    shops = shops.filter(x => x.id !== s.id);
-    menu = menu.filter(m => m.shopId !== s.id);
-    LS.set("bfs_shops", shops); LS.set("bfs_menu", menu);
-    renderAdmin(); renderShopsPublic(); renderMenuPublic(); toast("Shop deleted");
-  }));
-  $("tab-shops").querySelectorAll("[data-ren]").forEach(b => b.addEventListener("click", () => {
-    const s = shops.find(x => x.id === +b.dataset.ren);
-    const n = prompt("New shop name:", s.name);
-    if (n && n.trim()){ s.name = n.trim(); LS.set("bfs_shops", shops); renderAdmin(); renderShopsPublic(); toast("Shop renamed"); }
-  }));
-}
 
-function renderAdminDishes(){
-  $("tab-dishes").innerHTML =
-    '<form id="dishAdd" class="admin-row" style="margin-bottom:1rem">' +
-    '<select id="ndShop" style="width:auto">' + shops.map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join("") + '</select>' +
-    '<input id="ndName" placeholder="Dish name" style="flex:1;min-width:130px" required>' +
-    '<input id="ndPrice" type="number" min="1" placeholder="Price Rs." style="width:110px" required>' +
-    '<select id="ndVeg" style="width:auto"><option value="0">Non-veg</option><option value="1">Veg</option></select>' +
-    '<button class="btn btn-primary">Add</button></form>' +
-    '<div class="table-wrap"><table><thead><tr><th>Dish</th><th>Shop</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
-    menu.map((d, i) => {
-      const shop = shops.find(s => s.id === d.shopId);
-      return '<tr><td>' + esc(d.name) + '</td><td class="meta">' + esc(shop ? shop.name : "—") + '</td><td>' + rs(d.price) + '</td>' +
-        '<td><div class="admin-row"><button class="btn btn-ghost" data-pe="' + i + '">Edit price</button>' +
-        '<button class="btn btn-ghost" data-de="' + i + '">Delete</button></div></td></tr>';
-    }).join("") + '</tbody></table></div>';
-  $("dishAdd").addEventListener("submit", e => {
-    e.preventDefault();
-    const price = parseInt($("ndPrice").value, 10);
-    if (!price || price < 1){ toast("Enter a valid price", true); return; }
-    menu.push({shopId:+$("ndShop").value, name:$("ndName").value.trim(), price, veg:$("ndVeg").value === "1", desc:"New demo item"});
-    LS.set("bfs_menu", menu); renderAdmin(); renderMenuPublic(); toast("Dish added");
-  });
-  $("tab-dishes").querySelectorAll("[data-pe]").forEach(b => b.addEventListener("click", () => {
-    const d = menu[+b.dataset.pe];
-    const p = parseInt(prompt("New price (Rs.) for " + d.name + ":", d.price), 10);
-    if (p && p > 0){ d.price = p; LS.set("bfs_menu", menu); renderAdmin(); renderMenuPublic(); toast("Price updated"); }
-  }));
-  $("tab-dishes").querySelectorAll("[data-de]").forEach(b => b.addEventListener("click", () => {
-    const d = menu[+b.dataset.de];
-    if (!confirm("Delete '" + d.name + "'?")) return;
-    menu.splice(+b.dataset.de, 1);
-    LS.set("bfs_menu", menu); renderAdmin(); renderMenuPublic(); toast("Dish deleted");
-  }));
-}
+  /* tabs */
+  $$(".admin-tabs .tab").forEach((t) =>
+    t.addEventListener("click", () => {
+      $$(".admin-tabs .tab").forEach((x) => x.classList.remove("active"));
+      t.classList.add("active");
+      activeTab = t.dataset.tab;
+      renderTab();
+    }));
 
-// re-render public sections after admin edits (functions live in app.js)
-function renderShopsPublic(){ if (typeof renderShops === "function"){ renderShops(); $("statShops").textContent = shops.length; } }
-function renderMenuPublic(){ if (typeof renderMenu === "function"){ renderMenu(); $("statDishes").textContent = menu.length; } }
+  function renderTab() {
+    if (activeTab === "orders") renderOrders();
+    else if (activeTab === "shops") renderShopsAdmin();
+    else if (activeTab === "menuadm") renderMenuAdmin();
+    else renderStats();
+  }
+
+  /* orders */
+  function renderOrders() {
+    const body = $("#adminBody");
+    body.textContent = "";
+    const orders = JSON.parse(localStorage.getItem("bfs_orders") || "[]");
+    if (!orders.length) {
+      body.textContent = "Abhi tak koi order nahi aya. Front-end se order place karein.";
+      return;
+    }
+    const wrap = document.createElement("div"); wrap.className = "admin-table-wrap";
+    const table = document.createElement("table"); table.className = "admin-table";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    ["Order", "Name", "Mode", "Items", "Total", "Status"].forEach((h) => {
+      const th = document.createElement("th"); th.textContent = h; hr.appendChild(th);
+    });
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    orders.slice().reverse().forEach((o) => {
+      const tr = document.createElement("tr");
+      const td = (txt) => { const d = document.createElement("td"); d.textContent = txt; return d; };
+      tr.appendChild(td(o.id));
+      tr.appendChild(td(o.name + " · " + o.phone));
+      tr.appendChild(td(o.mode));
+      tr.appendChild(td(o.items.map((i) => i.name + " x" + i.qty).join(", ")));
+      tr.appendChild(td(money(o.total)));
+      const selTd = document.createElement("td");
+      const sel = document.createElement("select");
+      ORDER_STATUSES.forEach((s) => {
+        const op = document.createElement("option");
+        op.value = s; op.textContent = s;
+        if (o.status === s) op.selected = true;
+        sel.appendChild(op);
+      });
+      sel.addEventListener("change", () => {
+        const all = JSON.parse(localStorage.getItem("bfs_orders") || "[]");
+        const found = all.find((x) => x.id === o.id);
+        if (found) found.status = sel.value;
+        localStorage.setItem("bfs_orders", JSON.stringify(all));
+        toast(o.id + " status: " + sel.value);
+      });
+      selTd.appendChild(sel); tr.appendChild(selTd);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); wrap.appendChild(table); body.appendChild(wrap);
+  }
+
+  /* shops CRUD */
+  function renderShopsAdmin() {
+    const body = $("#adminBody");
+    body.textContent = "";
+    const form = document.createElement("div"); form.className = "admin-form-row";
+    const nameIn = document.createElement("input"); nameIn.placeholder = "Shop name"; nameIn.maxLength = 40;
+    const catIn = document.createElement("input"); catIn.placeholder = "Category"; catIn.maxLength = 20;
+    const addBtn = document.createElement("button"); addBtn.className = "btn btn-primary btn-sm"; addBtn.textContent = "Shop Add";
+    addBtn.addEventListener("click", () => {
+      if (nameIn.value.trim().length < 3 || catIn.value.trim().length < 3) { toast("Shop name aur category likhein", true); return; }
+      const shops = JSON.parse(localStorage.getItem("bfs_shops_custom") || "[]");
+      shops.push({ id: "c" + Date.now(), name: nameIn.value.trim(), cat: catIn.value.trim(), rating: 4, timing: "12 PM – 3 AM", priceRange: "Rs. 100–1000", spot: "New shop", hue: Math.floor(Math.random() * 360), menu: [] });
+      localStorage.setItem("bfs_shops_custom", JSON.stringify(shops));
+      toast("Shop add ho gayi (refresh par shops section mein nazar aayegi)");
+      renderShopsAdmin();
+    });
+    form.append(nameIn, catIn, addBtn);
+    body.appendChild(form);
+
+    const wrap = document.createElement("div"); wrap.className = "admin-table-wrap";
+    const table = document.createElement("table"); table.className = "admin-table";
+    const allShops = [...SHOPS, ...JSON.parse(localStorage.getItem("bfs_shops_custom") || "[]")];
+    const hr = document.createElement("tr");
+    ["Name", "Category", "Dishes", "Action"].forEach((h) => {
+      const th = document.createElement("th"); th.textContent = h; hr.appendChild(th);
+    });
+    table.appendChild(hr);
+    allShops.forEach((s) => {
+      const tr = document.createElement("tr");
+      const td = (txt) => { const d = document.createElement("td"); d.textContent = txt; return d; };
+      tr.appendChild(td(s.name)); tr.appendChild(td(s.cat)); tr.appendChild(td(String(s.menu.length)));
+      const act = document.createElement("td");
+      if (String(s.id).startsWith("c")) {
+        const del = document.createElement("button"); del.className = "btn btn-danger btn-sm"; del.textContent = "Delete";
+        del.addEventListener("click", () => {
+          if (!confirm(s.name + " delete karein?")) return;
+          const rest = JSON.parse(localStorage.getItem("bfs_shops_custom") || "[]").filter((x) => x.id !== s.id);
+          localStorage.setItem("bfs_shops_custom", JSON.stringify(rest));
+          toast("Shop delete ho gayi");
+          renderShopsAdmin();
+        });
+        act.appendChild(del);
+      } else {
+        act.textContent = "sample";
+      }
+      tr.appendChild(act);
+      table.appendChild(tr);
+    });
+    wrap.appendChild(table); body.appendChild(wrap);
+  }
+
+  /* menu item price edit */
+  function renderMenuAdmin() {
+    const body = $("#adminBody");
+    body.textContent = "";
+    const wrap = document.createElement("div"); wrap.className = "admin-table-wrap";
+    const table = document.createElement("table"); table.className = "admin-table";
+    const hr = document.createElement("tr");
+    ["Dish", "Shop", "Price (Rs.)"].forEach((h) => {
+      const th = document.createElement("th"); th.textContent = h; hr.appendChild(th);
+    });
+    table.appendChild(hr);
+    SHOPS.forEach((s) => s.menu.forEach((m) => {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"); td1.textContent = m.name;
+      const td2 = document.createElement("td"); td2.textContent = s.name;
+      const td3 = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "10"; inp.value = m.price; inp.style.maxWidth = "90px";
+      inp.setAttribute("aria-label", m.name + " ki naye price");
+      inp.addEventListener("change", () => {
+        const v = parseInt(inp.value, 10);
+        if (!v || v < 10) { toast("Price Rs. 10 se zyada honi chahiye", true); inp.value = m.price; return; }
+        m.price = v;
+        localStorage.setItem("bfs_price_overrides", JSON.stringify(
+          JSON.parse(localStorage.getItem("bfs_price_overrides") || "{}")));
+        toast(m.name + " price update: Rs. " + v);
+      });
+      td3.appendChild(inp); tr.append(td1, td2, td3);
+      table.appendChild(tr);
+    }));
+    wrap.appendChild(table); body.appendChild(wrap);
+  }
+
+  /* stats + best sellers chart */
+  function renderStats() {
+    const body = $("#adminBody");
+    body.textContent = "";
+    const orders = JSON.parse(localStorage.getItem("bfs_orders") || "[]");
+    const totalSales = orders.reduce((s, o) => s + o.total, 0);
+    const stats = document.createElement("div"); stats.className = "admin-stat-row";
+    [["Total Orders", String(orders.length)],
+     ["Total Sales", money(totalSales)],
+     ["Avg Order", orders.length ? money(Math.round(totalSales / orders.length)) : "—"]].forEach(([k, v]) => {
+      const d = document.createElement("div"); d.className = "admin-stat";
+      const strong = document.createElement("strong"); strong.textContent = v;
+      const span = document.createElement("span"); span.textContent = k;
+      d.append(strong, span); stats.appendChild(d);
+    });
+    body.appendChild(stats);
+
+    const counts = {};
+    orders.forEach((o) => o.items.forEach((i) => { counts[i.name] = (counts[i.name] || 0) + i.qty; }));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const heading = document.createElement("h3"); heading.textContent = "Best-Selling Dishes";
+    body.appendChild(heading);
+    if (!top.length) {
+      const p = document.createElement("p"); p.textContent = "Abhi koi sale nahi — order place karke data dekhein.";
+      body.appendChild(p); return;
+    }
+    const chart = document.createElement("div"); chart.className = "bar-chart";
+    const max = top[0][1];
+    top.forEach(([name, qty]) => {
+      const row = document.createElement("div"); row.className = "bar-row";
+      const lbl = document.createElement("span"); lbl.textContent = name;
+      const track = document.createElement("div"); track.className = "bar-track";
+      const fill = document.createElement("div"); fill.className = "bar-fill";
+      fill.style.width = Math.round(qty / max * 100) + "%";
+      track.appendChild(fill);
+      const num = document.createElement("span"); num.textContent = String(qty);
+      row.append(lbl, track, num);
+      chart.appendChild(row);
+    });
+    body.appendChild(chart);
+  }
+
+  function toast(msg, isErr) {
+    const t = document.createElement("div");
+    t.className = "toast" + (isErr ? " err" : "");
+    t.textContent = msg;
+    $("#toastWrap").appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+})();

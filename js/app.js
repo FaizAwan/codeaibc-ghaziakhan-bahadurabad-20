@@ -1,287 +1,398 @@
-// Main app logic: rendering, filters, cart, checkout, reviews, gallery, toasts.
-const LS = {
-  get(k, fallback){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast("Storage full or blocked", true); } }
-};
-let shops = LS.get("bfs_shops", null) || SHOPS.slice();
-let menu = LS.get("bfs_menu", null) || MENU.map(m => ({shopId:m[0], name:m[1], price:m[2], veg:m[3], desc:m[4]}));
-let reviews = LS.get("bfs_reviews", null) || SEED_REVIEWS.slice();
-let orders = LS.get("bfs_orders", []);
-let cart = LS.get("bfs_cart", []);
-let promo = null;
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const rs = n => "Rs. " + n.toLocaleString("en-PK");
+/* Bahadurabad Food Street — main app logic (cart, filters, reviews, gallery). */
+"use strict";
 
-function saveAll(){
-  LS.set("bfs_shops", shops); LS.set("bfs_menu", menu);
-  LS.set("bfs_reviews", reviews); LS.set("bfs_orders", orders); LS.set("bfs_cart", cart);
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const money = (n) => "Rs. " + n.toLocaleString("en-PK");
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
 }
-function toast(msg, isErr){
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* storage full */ } }
+
+function toast(msg, isErr) {
   const t = document.createElement("div");
-  t.className = "toast" + (isErr ? " error" : "");
+  t.className = "toast" + (isErr ? " err" : "");
   t.textContent = msg;
-  $("toastWrap").appendChild(t);
+  $("#toastWrap").appendChild(t);
   setTimeout(() => t.remove(), 3200);
 }
 
-/* ---------- header / nav ---------- */
-$("navToggle").addEventListener("click", () => {
-  const nav = $("mainNav"); const open = nav.classList.toggle("open");
-  $("navToggle").setAttribute("aria-expanded", open);
+function tile(label, hue, large) {
+  const d = document.createElement("div");
+  d.className = "tile" + (large ? " tile-lg" : "");
+  d.style.setProperty("--h", hue);
+  d.textContent = label;
+  return d;
+}
+
+/* ---------- nav ---------- */
+const menuToggle = $("#menuToggle"), mainNav = $("#mainNav");
+menuToggle.addEventListener("click", () => {
+  const open = mainNav.classList.toggle("open");
+  menuToggle.setAttribute("aria-expanded", open);
 });
-$("mainNav").addEventListener("click", e => { if (e.target.tagName === "A") $("mainNav").classList.remove("open"); });
-$("orderNowBtn").addEventListener("click", () => { openCart(); });
-$("heroSearch").addEventListener("submit", e => {
-  e.preventDefault();
-  const q = $("heroSearchInput").value.trim();
-  $("shopSearch").value = q; $("menuSearch").value = q;
-  renderShops(); renderMenu();
-  document.getElementById("shops").scrollIntoView({behavior:"smooth"});
-  if (q) toast('Showing results for "' + q + '"');
+mainNav.addEventListener("click", (e) => {
+  if (e.target.tagName === "A") { mainNav.classList.remove("open"); menuToggle.setAttribute("aria-expanded", "false"); }
 });
 
 /* ---------- shops ---------- */
-let shopFilter = "All";
-function renderShopFilters(){
-  const row = $("shopFilters"); row.innerHTML = "";
-  CATEGORIES.forEach(c => {
+let shopCat = "All";
+const CATS = ["All", ...new Set(SHOPS.map((s) => s.cat))];
+
+function renderShopCats() {
+  const row = $("#shopCats");
+  row.textContent = "";
+  CATS.forEach((c) => {
     const b = document.createElement("button");
-    b.className = "chip" + (c === shopFilter ? " active" : "");
+    b.type = "button"; b.className = "chip" + (c === shopCat ? " active" : "");
     b.textContent = c;
-    b.addEventListener("click", () => { shopFilter = c; renderShopFilters(); renderShops(); });
+    b.addEventListener("click", () => { shopCat = c; renderShopCats(); renderShops(); });
     row.appendChild(b);
   });
 }
-function renderShops(){
-  const q = $("shopSearch").value.trim().toLowerCase();
-  const grid = $("shopsGrid"); grid.innerHTML = "";
-  const list = shops.filter(s =>
-    (shopFilter === "All" || s.cat === shopFilter) &&
-    (!q || s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)));
-  if (!list.length){ grid.innerHTML = '<p class="empty">No shops match your search.</p>'; return; }
-  list.forEach((s, i) => {
+
+function renderShops() {
+  const q = $("#shopSearch").value.trim().toLowerCase();
+  const grid = $("#shopsGrid");
+  grid.textContent = "";
+  const list = SHOPS.filter((s) =>
+    (shopCat === "All" || s.cat === shopCat) &&
+    (!q || s.name.toLowerCase().includes(q)));
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "menu-empty"; p.textContent = "Koi shop nahi mili — search badal kar dekhein.";
+    grid.appendChild(p); return;
+  }
+  list.forEach((s) => {
     const card = document.createElement("article");
-    card.className = "card shop-card reveal";
-    card.innerHTML =
-      '<div class="tile" style="' + tileStyle(s.id) + '" aria-hidden="true">' + esc(s.name[0]) + '</div>' +
-      '<div class="body"><h3>' + esc(s.name) + '</h3>' +
-      '<span class="tag">' + esc(s.cat) + '</span>' +
-      '<p class="rating">★ ' + s.rating.toFixed(1) + '</p>' +
-      '<p class="meta">' + esc(s.timing) + ' · ' + esc(s.price) + '</p>' +
-      '<p class="meta">' + esc(s.loc) + '</p>' +
-      '<div class="card-actions">' +
-      '<button class="btn btn-primary" data-menu="' + s.id + '">View Menu</button>' +
-      '<a class="btn btn-ghost" href="tel:03000000000">Call</a></div></div>';
-    card.querySelector("[data-menu]").addEventListener("click", () => {
-      $("menuSearch").value = ""; $("priceFilter").value = "all"; $("vegFilter").value = "all"; $("sortPrice").value = "default";
-      renderMenu(s.id);
-      document.getElementById("menu").scrollIntoView({behavior:"smooth"});
-      toast("Showing menu of " + s.name);
+    card.className = "card shop-card";
+    const top = document.createElement("div"); top.className = "shop-top";
+    top.appendChild(tile(s.name.charAt(0), s.hue));
+    const body = document.createElement("div");
+    const h3 = document.createElement("h3"); h3.textContent = s.name;
+    const meta = document.createElement("p"); meta.className = "shop-meta";
+    meta.textContent = s.cat + " · " + s.timing + " · " + s.spot;
+    const rate = document.createElement("p"); rate.className = "rating";
+    rate.textContent = "★ " + s.rating.toFixed(1);
+    body.append(h3, meta, rate); top.appendChild(body);
+    const range = document.createElement("p"); range.className = "shop-meta";
+    range.textContent = "Price range: " + s.priceRange;
+    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "Sample shop";
+    const actions = document.createElement("div"); actions.className = "shop-actions";
+    const viewBtn = document.createElement("button"); viewBtn.className = "btn btn-primary btn-sm";
+    viewBtn.textContent = "View Menu";
+    viewBtn.addEventListener("click", () => {
+      document.getElementById("menu").scrollIntoView({ behavior: "smooth" });
+      $("#menuSearch").value = ""; menuFilter.shop = s.id; renderMenu();
+      toast(s.name + " ka menu filter ho gaya");
     });
+    const callBtn = document.createElement("a"); callBtn.className = "btn btn-outline btn-sm";
+    callBtn.href = "tel:03001234567"; callBtn.textContent = "Call";
+    actions.append(viewBtn, callBtn);
+    card.append(top, range, tag, actions);
     grid.appendChild(card);
   });
-  observeReveal();
 }
-$("shopSearch").addEventListener("input", renderShops);
+$("#shopSearch").addEventListener("input", renderShops);
 
 /* ---------- menu ---------- */
-let menuShop = 0;
-function renderMenu(shopId){
-  if (shopId) menuShop = shopId;
-  const q = $("menuSearch").value.trim().toLowerCase();
-  const pf = $("priceFilter").value, vf = $("vegFilter").value, sp = $("sortPrice").value;
-  let list = menu.filter(d => (!menuShop || d.shopId === menuShop));
-  if (q) list = list.filter(d => d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q));
-  if (pf === "u300") list = list.filter(d => d.price < 300);
-  if (pf === "300-600") list = list.filter(d => d.price >= 300 && d.price <= 600);
-  if (pf === "600p") list = list.filter(d => d.price > 600);
-  if (vf === "veg") list = list.filter(d => d.veg);
-  if (vf === "nonveg") list = list.filter(d => !d.veg);
-  if (sp === "low") list = list.slice().sort((a,b) => a.price - b.price);
-  if (sp === "high") list = list.slice().sort((a,b) => b.price - a.price);
-  const grid = $("menuGrid"); grid.innerHTML = "";
-  if (!list.length){ grid.innerHTML = '<p class="empty">No dishes match these filters.</p>'; return; }
-  list.forEach((d, i) => {
-    const shop = shops.find(s => s.id === d.shopId);
-    const card = document.createElement("article");
-    card.className = "card dish-card reveal";
-    card.innerHTML =
-      '<div class="tile" style="' + tileStyle(d.price + d.shopId) + '" aria-hidden="true">' + esc(d.name[0]) + '</div>' +
-      '<div class="body"><h3>' + esc(d.name) + '</h3>' +
-      '<p class="meta">' + esc(shop ? shop.name : "") + '</p>' +
-      '<p class="meta">' + esc(d.desc) + '</p>' +
-      '<p><span class="price">' + rs(d.price) + '</span> <span class="tag">' + (d.veg ? "Veg" : "Non-veg") + '</span></p>' +
-      '<div class="card-actions"><button class="btn btn-primary" data-add="' + menu.indexOf(d) + '">Add to cart</button></div></div>';
-    card.querySelector("[data-add]").addEventListener("click", () => addToCart(d));
-    grid.appendChild(card);
+const menuFilter = { shop: null, q: "", price: "all", veg: false, sort: "pop" };
+
+function renderMenu() {
+  const list = $("#menuList");
+  list.textContent = "";
+  let items = [];
+  SHOPS.forEach((s) => s.menu.forEach((m) => {
+    if (menuFilter.shop && s.id !== menuFilter.shop) return;
+    if (menuFilter.q && !m.name.toLowerCase().includes(menuFilter.q)) return;
+    if (menuFilter.price === "u300" && m.price >= 300) return;
+    if (menuFilter.price === "300-600" && (m.price < 300 || m.price > 600)) return;
+    if (menuFilter.price === "600p" && m.price <= 600) return;
+    if (menuFilter.veg && !m.veg) return;
+    items.push({ ...m, shop: s });
+  }));
+  if (menuFilter.sort === "lohi") items.sort((a, b) => a.price - b.price);
+  else if (menuFilter.sort === "hilo") items.sort((a, b) => b.price - a.price);
+
+  if (!items.length) {
+    const p = document.createElement("p"); p.className = "menu-empty";
+    p.textContent = "Koi dish nahi mili — filter change karein.";
+    list.appendChild(p); return;
+  }
+  items.forEach((m) => {
+    const row = document.createElement("article");
+    row.className = "menu-item";
+    row.appendChild(tile(m.name.charAt(0), m.shop.hue));
+    const body = document.createElement("div"); body.className = "mi-body";
+    const nm = document.createElement("p"); nm.className = "mi-name"; nm.textContent = m.name;
+    const sh = document.createElement("p"); sh.className = "mi-shop";
+    sh.textContent = m.shop.name + (m.veg ? " · veg" : "");
+    const de = document.createElement("p"); de.className = "mi-desc"; de.textContent = m.desc;
+    body.append(nm, sh, de);
+    const price = document.createElement("p"); price.className = "mi-price"; price.textContent = money(m.price);
+    const add = document.createElement("button"); add.className = "btn btn-primary btn-sm";
+    add.textContent = "Add";
+    add.addEventListener("click", () => addToCart(m, m.shop));
+    row.append(body, price, add);
+    list.appendChild(row);
   });
-  observeReveal();
 }
-["menuSearch","priceFilter","vegFilter","sortPrice"].forEach(id => $(id).addEventListener("input", () => renderMenu()));
+$("#menuSearch").addEventListener("input", (e) => { menuFilter.q = e.target.value.trim().toLowerCase(); renderMenu(); });
+$("#priceFilter").addEventListener("change", (e) => { menuFilter.price = e.target.value; renderMenu(); });
+$("#vegOnly").addEventListener("change", (e) => { menuFilter.veg = e.target.checked; renderMenu(); });
+$("#sortSelect").addEventListener("change", (e) => { menuFilter.sort = e.target.value; renderMenu(); });
+$("#heroSearchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  menuFilter.q = $("#heroSearch").value.trim().toLowerCase();
+  menuFilter.shop = null;
+  $("#menuSearch").value = menuFilter.q;
+  document.getElementById("menu").scrollIntoView({ behavior: "smooth" });
+  renderMenu();
+  if (menuFilter.q) toast('"' + menuFilter.q + '" ke liye results dikhaye ja rahe hain');
+});
 
 /* ---------- cart ---------- */
-function addToCart(dish){
-  const found = cart.find(c => c.name === dish.name && c.shopId === dish.shopId);
+let cart = load("bfs_cart", []);
+let promo = null;
+
+function cartTotal() {
+  const sub = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = promo ? Math.round(sub * promo.off / 100) : 0;
+  const mode = document.querySelector('input[name="orderMode"]:checked').value;
+  const delivery = mode === "delivery" && sub > 0 ? 100 : 0;
+  return { sub, discount, delivery, grand: Math.max(0, sub - discount + delivery) };
+}
+
+function saveCart() { save("bfs_cart", cart); $("#cartCount").textContent = cart.reduce((n, i) => n + i.qty, 0); }
+
+function addToCart(item, shop) {
+  const found = cart.find((c) => c.itemId === item.id && c.shopId === shop.id);
   if (found) found.qty++;
-  else cart.push({shopId:dish.shopId, name:dish.name, price:dish.price, qty:1});
-  saveAll(); updateCartUI(); toast(dish.name + " added to cart");
+  else cart.push({ itemId: item.id, shopId: shop.id, name: item.name, price: item.price, shopName: shop.name, qty: 1 });
+  saveCart(); renderCart();
+  toast(item.name + " cart mein add ho gaya");
 }
-function cartSubtotal(){ return cart.reduce((s,c) => s + c.price * c.qty, 0); }
-function cartDiscount(){
-  if (!promo) return 0;
-  const sub = cartSubtotal();
-  if (sub < promo.min) return 0;
-  return Math.round(sub * promo.pct / 100);
-}
-function updateCartUI(){
-  const count = cart.reduce((s,c) => s + c.qty, 0);
-  $("cartCount").textContent = count; $("cartCount").hidden = count === 0;
-  const box = $("cartItems"); box.innerHTML = "";
-  if (!cart.length) box.innerHTML = '<p class="empty">Cart khali hai — kuch dishes add karo.</p>';
-  cart.forEach((c, i) => {
-    const row = document.createElement("div");
-    row.className = "cart-item";
-    row.innerHTML =
-      '<div class="info"><div class="name">' + esc(c.name) + '</div><div class="meta">' + rs(c.price) + ' × ' + c.qty + '</div></div>' +
-      '<div class="qty"><button data-dec="' + i + '" aria-label="Decrease">−</button><span>' + c.qty + '</span>' +
-      '<button data-inc="' + i + '" aria-label="Increase">+</button></div>';
-    row.querySelector("[data-dec]").addEventListener("click", () => { c.qty--; if (c.qty < 1) cart.splice(i,1); saveAll(); updateCartUI(); });
-    row.querySelector("[data-inc]").addEventListener("click", () => { c.qty++; saveAll(); updateCartUI(); });
-    box.appendChild(row);
+
+function renderCart() {
+  const wrap = $("#cartItems");
+  wrap.textContent = "";
+  if (!cart.length) {
+    const p = document.createElement("p"); p.className = "cart-empty";
+    p.textContent = "Cart khali hai — menu se dishes add karein.";
+    wrap.appendChild(p);
+  }
+  cart.forEach((c, idx) => {
+    const line = document.createElement("div"); line.className = "cart-line";
+    const body = document.createElement("div"); body.className = "cl-body";
+    const nm = document.createElement("p"); nm.className = "mi-name"; nm.textContent = c.name;
+    const sh = document.createElement("p"); sh.className = "mi-shop"; sh.textContent = c.shopName + " · " + money(c.price);
+    body.append(nm, sh);
+    const qty = document.createElement("div"); qty.className = "qty-row";
+    const minus = document.createElement("button"); minus.className = "qty-btn"; minus.textContent = "−";
+    minus.setAttribute("aria-label", "Kam karein");
+    minus.addEventListener("click", () => { c.qty--; if (c.qty < 1) cart.splice(idx, 1); saveCart(); renderCart(); });
+    const n = document.createElement("span"); n.textContent = c.qty;
+    const plus = document.createElement("button"); plus.className = "qty-btn"; plus.textContent = "+";
+    plus.setAttribute("aria-label", "Barhayein");
+    plus.addEventListener("click", () => { c.qty++; saveCart(); renderCart(); });
+    qty.append(minus, n, plus);
+    line.append(body, qty);
+    wrap.appendChild(line);
   });
-  $("cartSubtotal").textContent = rs(cartSubtotal());
-  $("cartDiscount").textContent = rs(cartDiscount());
-  $("cartTotal").textContent = rs(cartSubtotal() - cartDiscount());
+  const t = cartTotal();
+  const totals = $("#cartTotals");
+  totals.textContent = "";
+  [["Subtotal", money(t.sub)],
+   promo ? ["Discount (" + promo.code + ")", "−" + money(t.discount)] : null,
+   t.delivery ? ["Delivery", money(t.delivery)] : null,
+   ["Total", money(t.grand)]].filter(Boolean).forEach(([k, v]) => {
+    const row = document.createElement("div"); row.className = "row" + (k === "Total" ? " grand" : "");
+    const a = document.createElement("span"); a.textContent = k;
+    const b = document.createElement("span"); b.textContent = v;
+    row.append(a, b); totals.appendChild(row);
+  });
+  $("#checkoutBtn").disabled = !cart.length;
+  $("#checkoutBtn").style.opacity = cart.length ? "1" : "0.5";
 }
-function openCart(){ $("cartDrawer").classList.add("open"); $("cartDrawer").setAttribute("aria-hidden","false"); $("scrim").hidden = false; }
-function closeCart(){ $("cartDrawer").classList.remove("open"); $("cartDrawer").setAttribute("aria-hidden","true"); $("scrim").hidden = true; }
-$("cartBtn").addEventListener("click", openCart);
-$("cartClose").addEventListener("click", closeCart);
-$("scrim").addEventListener("click", closeCart);
-$("promoForm").addEventListener("submit", e => {
+
+$("#promoForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const code = $("promoInput").value.trim().toUpperCase();
-  const deal = DEALS.find(d => d.code === code);
-  if (!deal){ $("promoErr").textContent = "Invalid promo code."; promo = null; }
-  else { promo = deal; $("promoErr").textContent = ""; toast(deal.pct + "% off applied (" + code + ")"); }
-  updateCartUI();
+  const code = $("#promoInput").value.trim().toUpperCase();
+  const deal = DEALS.find((d) => d.code === code);
+  const err = $("#promoError");
+  if (!deal) { err.textContent = "Ye code valid nahi hai."; promo = null; }
+  else if (cartTotal().sub < deal.min) { err.textContent = "Ye code Rs. " + deal.min + "+ ke order par lagta hai."; promo = null; }
+  else { err.textContent = ""; promo = deal; toast(code + " applied — " + deal.off + "% off"); }
+  renderCart();
 });
+
+/* drawer open/close */
+const drawer = $("#cartDrawer"), scrim = $("#scrim");
+function openDrawer() { drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); scrim.hidden = false; }
+function closeDrawer() { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); scrim.hidden = true; }
+$("#cartBtn").addEventListener("click", openDrawer);
+$("#cartClose").addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeModals(); } });
 
 /* ---------- checkout ---------- */
-$("checkoutBtn").addEventListener("click", () => {
-  if (!cart.length){ toast("Cart is empty", true); return; }
-  $("ckTotal").textContent = rs(cartSubtotal() - cartDiscount());
-  $("checkoutModal").hidden = false; closeCart();
-});
-$("checkoutClose").addEventListener("click", () => { $("checkoutModal").hidden = true; });
-$("ckType").addEventListener("change", () => {
-  $("addrField").style.display = $("ckType").value === "delivery" ? "block" : "none";
-});
-$("checkoutForm").addEventListener("submit", e => {
+const checkoutModal = $("#checkoutModal");
+function openModal(m) { m.classList.add("open"); m.setAttribute("aria-hidden", "false"); }
+function closeModals() { $$(".modal-backdrop").forEach((m) => { m.classList.remove("open"); m.setAttribute("aria-hidden", "true"); }); }
+
+document.querySelectorAll('input[name="orderMode"]').forEach((r) =>
+  r.addEventListener("change", () => {
+    $("#modeNote").textContent = r.value === "delivery" ? "Payment: Cash on Delivery" : "Payment: Cash on Pickup";
+    renderCart();
+  }));
+
+$("#checkoutBtn").addEventListener("click", () => { closeDrawer(); openModal(checkoutModal); });
+$("#checkoutClose").addEventListener("click", closeModals);
+
+$("#checkoutForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = $("ckName").value.trim(), phone = $("ckPhone").value.trim(), addr = $("ckAddr").value.trim();
-  let ok = true;
-  $("ckNameErr").textContent = name.length >= 3 ? "" : (ok = false, "Please enter your full name.");
-  $("ckPhoneErr").textContent = /^03\d{2}-?\d{7}$/.test(phone.replace(/\s/g,"")) ? "" : (ok = false, "Enter a valid Karachi mobile e.g. 0300-1234567.");
-  if ($("ckType").value === "delivery" && addr.length < 8){ $("ckAddrErr").textContent = ok = false, "Please enter a full address."; }
-  else $("ckAddrErr").textContent = "";
-  if (!ok) return;
+  const name = $("#ckName").value.trim();
+  const phone = $("#ckPhone").value.trim();
+  const mode = document.querySelector('input[name="orderMode"]:checked').value;
+  const addr = $("#ckAddress").value.trim();
+  const err = $("#ckError");
+  if (name.length < 3) { err.textContent = "Naam kam az kam 3 letters ka likhein."; return; }
+  if (!/^03\d{2}-?\d{7}$/.test(phone.replace(/\s/g, ""))) { err.textContent = "Phone 03xx-xxxxxxx format mein likhein."; return; }
+  if (mode === "delivery" && addr.length < 10) { err.textContent = "Delivery ke liye poora address likhein."; return; }
+  err.textContent = "";
+
+  const t = cartTotal();
+  const orders = load("bfs_orders", []);
   const order = {
-    id: "BFS-" + Date.now().toString().slice(-6),
-    name, phone, addr: $("ckType").value === "delivery" ? addr : "Pickup at shop",
-    type: $("ckType").value, pay: "Cash on Delivery",
-    items: cart.slice(), total: cartSubtotal() - cartDiscount(),
-    status: "Received", time: new Date().toLocaleString()
+    id: "BFS-" + String(1000 + orders.length + 1),
+    name, phone, mode, addr: mode === "delivery" ? addr : "Pickup at " + "Char Minar Chowrangi",
+    items: cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price })),
+    total: t.grand, promo: promo ? promo.code : null,
+    status: "Received", date: new Date().toISOString()
   };
-  orders.push(order); saveAll();
-  cart = []; promo = null; $("promoErr").textContent = ""; $("promoInput").value = "";
-  saveAll(); updateCartUI();
-  $("checkoutModal").hidden = true;
-  $("confirmText").textContent = "Order " + order.id + " placed. Total " + rs(order.total) + " (" + order.pay + ").";
-  renderTrack("Received");
-  $("confirmModal").hidden = false;
-  toast("Order placed successfully!");
+  orders.push(order); save("bfs_orders", orders);
+  cart = []; promo = null; saveCart(); renderCart();
+  $("#ckName").value = ""; $("#ckPhone").value = ""; $("#ckAddress").value = "";
+  closeModals();
+  showOrder(order);
 });
-function renderTrack(status){
-  const steps = ["Received","Preparing","On the Way","Delivered"];
-  const idx = steps.indexOf(status);
-  $("trackSteps").innerHTML = steps.map((s,i) => '<span class="' + (i <= idx ? "done" : "") + '">' + s + "</span>").join("");
+
+function showOrder(order) {
+  const box = $("#orderDetails");
+  box.textContent = "";
+  const num = document.createElement("p"); num.className = "order-num"; num.textContent = order.id;
+  const info = document.createElement("p");
+  info.textContent = order.name + " · " + order.phone + " · " + order.mode + " · " + money(order.total);
+  const track = document.createElement("div"); track.className = "track";
+  const cur = ORDER_STATUSES.indexOf(order.status);
+  ORDER_STATUSES.forEach((s, i) => {
+    const sp = document.createElement("span");
+    sp.textContent = s;
+    if (i <= cur) sp.classList.add("done");
+    track.appendChild(sp);
+  });
+  box.append(num, info, track);
+  openModal($("#orderModal"));
 }
-$("confirmClose").addEventListener("click", () => { $("confirmModal").hidden = true; });
+$("#orderClose").addEventListener("click", closeModals);
+$("#orderOk").addEventListener("click", closeModals);
 
 /* ---------- deals ---------- */
-function renderDeals(){
-  $("dealsGrid").innerHTML = "";
-  DEALS.forEach(d => {
-    const card = document.createElement("article");
-    card.className = "card";
-    card.innerHTML = '<p class="deal-badge">' + d.pct + '% OFF</p><h3>' + esc(d.title) + '</h3>' +
-      '<p class="meta">Valid: ' + esc(d.valid) + (d.min ? " · Min order " + rs(d.min) : "") + '</p>' +
-      '<p style="margin-top:.6rem"><button class="deal-code" type="button">' + d.code + '</button></p>';
-    card.querySelector(".deal-code").addEventListener("click", () => {
-      navigator.clipboard && navigator.clipboard.writeText(d.code).catch(() => {});
-      $("promoInput").value = d.code; toast("Code " + d.code + " copied — applied in cart");
+function renderDeals() {
+  const grid = $("#dealsGrid");
+  grid.textContent = "";
+  DEALS.forEach((d) => {
+    const card = document.createElement("article"); card.className = "card deal-card";
+    const off = document.createElement("p"); off.className = "deal-off"; off.textContent = d.off + "% OFF";
+    const lbl = document.createElement("p"); lbl.textContent = d.label;
+    const val = document.createElement("p"); val.className = "shop-meta"; val.textContent = "Valid: " + d.valid;
+    const codeBox = document.createElement("div"); codeBox.className = "deal-code";
+    const code = document.createElement("code"); code.textContent = d.code;
+    const use = document.createElement("button"); use.className = "btn btn-outline btn-sm"; use.textContent = "Use";
+    use.addEventListener("click", () => {
+      $("#promoInput").value = d.code;
+      openDrawer();
+      toast(d.code + " cart mein apply karein");
     });
-    $("dealsGrid").appendChild(card);
+    codeBox.append(code, use);
+    card.append(off, lbl, val, codeBox);
+    grid.appendChild(card);
   });
 }
 
-/* ---------- gallery + lightbox ---------- */
-const GALLERY = ["Night BBQ smoke","Biryani deg","Falooda counter","Chai dhaba","Family seating","Street lights","Seekh kebab grill","Fresh juice cart","Sweet shop display","Fish fry stall","Burger grill","Crowd at midnight"];
-function renderGallery(){
-  const grid = $("galleryGrid"); grid.innerHTML = "";
-  GALLERY.forEach((cap, i) => {
-    const fig = document.createElement("figure");
-    fig.innerHTML = '<button class="gal-item" aria-label="View ' + esc(cap) + '"><span class="tile" style="' + tileStyle(i + 2) + '">' + esc(cap[0]) + '</span><figcaption>' + esc(cap) + ' (sample art)</figcaption></button>';
-    fig.querySelector("button").addEventListener("click", () => {
-      $("lbContent").innerHTML = '<div class="tile" style="' + tileStyle(i + 2) + ';height:min(60vh,420px);font-size:5rem">' + esc(cap[0]) + '</div><p style="text-align:center;color:var(--muted);margin-top:.6rem">' + esc(cap) + ' — replace with your photo</p>';
-      $("lightbox").hidden = false;
-    });
+/* ---------- gallery ---------- */
+const GALLERY = [
+  ["BBQ grill raat ke time", 18], ["Biryani deg", 32], ["Burger aur fries", 42],
+  ["Falooda aur kulfi", 300], ["Fresh juice counter", 100], ["Chai dhaba ki raat", 28],
+  ["Fish fry corner", 190], ["Mithai counter", 48]
+];
+function renderGallery() {
+  const grid = $("#galleryGrid");
+  grid.textContent = "";
+  GALLERY.forEach(([label, hue]) => {
+    const fig = document.createElement("figure"); fig.className = "gallery-item";
+    const t = tile(label.charAt(0), hue, true);
+    t.setAttribute("role", "button"); t.tabIndex = 0;
+    t.setAttribute("aria-label", label + " bara dekhein (placeholder image)");
+    const open = () => {
+      $("#lightboxTile").replaceChildren(tile(label.charAt(0), hue, true));
+      $("#lightboxCaption").textContent = label + " (placeholder image)";
+      $("#lightbox").classList.add("open");
+      $("#lightbox").setAttribute("aria-hidden", "false");
+    };
+    t.addEventListener("click", open);
+    t.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    const cap = document.createElement("figcaption"); cap.textContent = label;
+    fig.append(t, cap);
     grid.appendChild(fig);
   });
 }
-$("lbClose").addEventListener("click", () => { $("lightbox").hidden = true; });
-$("lightbox").addEventListener("click", e => { if (e.target === $("lightbox")) $("lightbox").hidden = true; });
+$("#lightboxClose").addEventListener("click", () => {
+  $("#lightbox").classList.remove("open");
+  $("#lightbox").setAttribute("aria-hidden", "true");
+});
 
 /* ---------- reviews ---------- */
-function renderReviews(){
-  const box = $("reviewsList"); box.innerHTML = "";
-  if (!reviews.length) box.innerHTML = '<p class="empty">No reviews yet — be the first!</p>';
-  reviews.forEach(r => {
-    const div = document.createElement("div");
-    div.className = "review";
-    div.innerHTML = '<p class="stars" aria-label="' + r.stars + ' out of 5">' + "★".repeat(r.stars) + '</p>' +
-      '<p>' + esc(r.text) + '</p><p class="meta">— ' + esc(r.name) + '</p>';
-    box.appendChild(div);
+function renderReviews() {
+  const list = $("#reviewsList");
+  const reviews = load("bfs_reviews", SEED_REVIEWS);
+  list.textContent = "";
+  reviews.forEach((r) => {
+    const card = document.createElement("article"); card.className = "card review-card";
+    const stars = document.createElement("p"); stars.className = "stars";
+    stars.textContent = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+    const txt = document.createElement("p"); txt.textContent = r.text;
+    const meta = document.createElement("p"); meta.className = "rev-meta";
+    meta.textContent = r.name + " · " + r.date;
+    card.append(stars, txt, meta);
+    list.appendChild(card);
   });
-  const avg = reviews.length ? (reviews.reduce((s,r) => s + r.stars, 0) / reviews.length).toFixed(1) : "—";
-  $("statRating").textContent = avg;
 }
-$("reviewForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const name = $("revName").value.trim(), text = $("revText").value.trim();
-  let ok = true;
-  $("revNameErr").textContent = name.length >= 2 ? "" : (ok = false, "Please enter your name.");
-  $("revTextErr").textContent = text.length >= 10 ? "" : (ok = false, "Review must be at least 10 characters.");
-  if (!ok) return;
-  reviews.unshift({name, stars: +$("revStars").value, text});
-  saveAll(); renderReviews(); $("reviewForm").reset(); toast("Review added. Shukriya!");
-});
 
-/* ---------- reveal on scroll ---------- */
-let io;
-function observeReveal(){
-  if (io) io.disconnect();
-  if (!("IntersectionObserver" in window)){ document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")); return; }
-  io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } }), {threshold:.1});
-  document.querySelectorAll(".reveal:not(.in)").forEach(el => io.observe(el));
-}
+$("#reviewForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("#revName").value.trim();
+  const text = $("#revText").value.trim();
+  const err = $("#revError");
+  if (name.length < 3) { err.textContent = "Naam kam az kam 3 letters ka likhein."; return; }
+  if (text.length < 10) { err.textContent = "Review kam az kam 10 letters ka likhein."; return; }
+  err.textContent = "";
+  const reviews = load("bfs_reviews", SEED_REVIEWS);
+  reviews.unshift({ name, rating: Number($("#revRating").value), text, date: new Date().toISOString().slice(0, 10) });
+  save("bfs_reviews", reviews);
+  renderReviews();
+  $("#revName").value = ""; $("#revText").value = "";
+  toast("Review shukriya! Aap ka review add ho gaya.");
+});
 
 /* ---------- init ---------- */
-$("statShops").textContent = shops.length;
-$("statDishes").textContent = menu.length;
-renderShopFilters(); renderShops(); renderMenu(); renderDeals(); renderGallery(); renderReviews(); updateCartUI();
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape"){ closeCart(); $("lightbox").hidden = true; $("checkoutModal").hidden = true; $("confirmModal").hidden = true; }
-});
+renderShopCats();
+renderShops();
+renderMenu();
+renderDeals();
+renderGallery();
+renderReviews();
+renderCart();
